@@ -15,7 +15,7 @@ const HISTORY_MAX = 60;
 
 /** @type {Settings} */
 export const DEFAULT_SETTINGS = {
-  theme: "light",
+  theme: "system",
   sound: true,
   autoNext: false,
   autoNextWrong: false,
@@ -43,12 +43,26 @@ function readJSON(key, fallback) {
   try { return JSON.parse(raw); } catch (_) { return fallback; }
 }
 
+/** First-run default heuristic: iOS glass needs backdrop-filter, a few
+ *  cores and RAM, and no data-saver. Anything less gets Notebook, which
+ *  is light enough for every device. @returns {boolean} */
+export function detectCapableStyle() {
+  try {
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 4;
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    const glass = typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(2px)");
+    return glass && cores >= 4 && mem >= 3 && !saveData;
+  } catch (_) { return false; }
+}
+
 /** @returns {Settings} */
 export function loadSettings() {
   const stored = readJSON(SETTINGS_KEY, {});
   const merged = { ...DEFAULT_SETTINGS, ...(stored && typeof stored === "object" ? stored : {}) };
-  if (!["light", "dark", "system"].includes(merged.theme)) merged.theme = "light";
-  if (!["ios", "performance"].includes(merged.uiStyle)) merged.uiStyle = "performance";
+  if (!["light", "dark", "system"].includes(merged.theme)) merged.theme = "system";
+  const storedStyle = stored && typeof stored === "object" ? stored.uiStyle : undefined;
+  if (!["ios", "performance"].includes(storedStyle)) merged.uiStyle = detectCapableStyle() ? "ios" : "performance";
   if (!["inter", "rounded", "hand"].includes(merged.font)) merged.font = "inter";
   if (!["color", "sketch"].includes(merged.mapStyle)) merged.mapStyle = "color";
   return merged;

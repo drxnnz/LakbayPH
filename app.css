@@ -1757,9 +1757,9 @@ html[data-style="ios"] {
   --line-strong: rgba(60, 60, 67, .28);
 }
 html[data-style="ios"][data-theme="dark"] {
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
+  --bg: #111114;
+  --surface: #212126;
+  --surface-2: #2e2e35;
   --ink: #ffffff;
   --ink-2: rgba(235, 235, 245, .88);
   --muted: rgba(235, 235, 245, .58);
@@ -1819,6 +1819,19 @@ html[data-style="ios"] .map-quiz { border: 0; border-radius: 0; box-shadow: none
 html[data-style="ios"] .switch-track { background: rgba(120, 120, 128, .32); }
 html[data-style="ios"] .switch input:checked + .switch-track { background: #34c759; }
 html[data-style="ios"] .home-hero h1 { letter-spacing: -.035em; }
+/* Pure black reads as a void next to the clay cards; a whisper of warm
+   ambient light over deep charcoal keeps the iOS depth without glare. */
+html[data-style="ios"][data-theme="dark"] body {
+  background-image: radial-gradient(1100px 520px at 50% -8%, rgba(251, 146, 60, .08), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* Thin overlay scrollbars everywhere (the old 10px slab with a 3px
+   transparent border read as a thick bar, doubled inside sheets). */
+html { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { border-width: 2px; }
+html[data-style="ios"] { scrollbar-width: none; }
 @media (max-width: 640px) {
   html[data-style="ios"] .sheet::before {
     content: "";

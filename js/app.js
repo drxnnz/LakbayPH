@@ -89,6 +89,7 @@ function applyTheme() {
   $$("[data-theme-choice]").forEach(btn => {
     btn.classList.toggle("is-active", /** @type {HTMLElement} */ (btn).dataset.themeChoice === state.settings.theme);
   });
+  requestAnimationFrame(layoutAllSegThumbs);
 }
 
 function applyMotion() {
@@ -104,6 +105,7 @@ function applyStyle() {
   const style = state.settings.uiStyle === "ios" ? "ios" : "performance";
   document.documentElement.setAttribute("data-style", style);
   refreshMapPalettes();
+  requestAnimationFrame(layoutAllSegThumbs);
   $$("[data-ui-style]").forEach(btn => btn.classList.toggle("is-active", /** @type {HTMLElement} */ (btn).dataset.uiStyle === style));
   $$("[data-style-choice]").forEach(btn => btn.classList.toggle("is-active", /** @type {HTMLElement} */ (btn).dataset.styleChoice === style));
 }
@@ -227,26 +229,79 @@ function refreshMapPalettes() {
 }
 
 let audioCtx = /** @type {AudioContext|null} */ (null);
+/** @type {AudioBuffer|null} */
+let noiseBuffer = null;
+
+/** Create/resume the shared AudioContext. Browsers start it suspended
+ *  unless created inside a user gesture, and a suspended context is
+ *  silent forever — so every sound call resumes it first. */
+function ensureAudio() {
+  if (!state.settings.sound) return null;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
+    if (audioCtx.state === "suspended") void audioCtx.resume();
+    return audioCtx;
+  } catch (_) { return null; }
+}
 
 /** @param {number} freq @param {number} [duration] @param {OscillatorType} [type] @param {number} [gain] */
 function tone(freq, duration = 0.1, type = "sine", gain = 0.05) {
-  if (!state.settings.sound) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
     osc.type = type;
     osc.frequency.value = freq;
-    g.gain.setValueAtTime(gain, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-    osc.connect(g).connect(audioCtx.destination);
+    g.gain.setValueAtTime(gain, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    osc.connect(g).connect(ctx.destination);
     osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    osc.stop(ctx.currentTime + duration);
   } catch (_) { /* audio is optional */ }
 }
 
-/** @param {boolean} good */
+/** Filtered noise burst — the pencil/paper texture for Notebook sounds.
+ * @param {number} duration @param {number} freq @param {BiquadFilterType} type @param {number} gain @param {number} [sweepTo] */
+function playNoise(duration, freq, type, gain, sweepTo) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    if (!noiseBuffer) {
+      const len = Math.floor(ctx.sampleRate * 0.4);
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (sweepTo) filter.frequency.exponentialRampToValueAtTime(sweepTo, ctx.currentTime + duration);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    src.connect(filter).connect(g).connect(ctx.destination);
+    src.start();
+    src.stop(ctx.currentTime + duration);
+  } catch (_) { /* audio is optional */ }
+}
+
+/** Style-matched feedback sounds: clean system blips on iOS, pencil
+ *  scratch + soft tap on Notebook. @param {boolean} good */
 function playFeedback(good) {
+  if (!state.settings.sound) return;
+  if (document.documentElement.getAttribute("data-style") === "performance") {
+    if (good) {
+      playNoise(0.16, 1400, "bandpass", 0.1, 2600);
+      setTimeout(() => tone(660, 0.07, "sine", 0.05), 70);
+    } else {
+      playNoise(0.12, 420, "lowpass", 0.16);
+      tone(140, 0.12, "sine", 0.08);
+    }
+    return;
+  }
   if (good) { tone(880, 0.1); setTimeout(() => tone(1175, 0.12), 80); }
   else tone(220, 0.16, "triangle", 0.06);
 }
@@ -739,11 +794,15 @@ async function runCountdown() {
     num.style.animation = "none";
     void num.offsetWidth;
     num.style.animation = "";
-    tone(700, 0.08, "square", 0.035);
+    if (document.documentElement.getAttribute("data-style") === "performance") playNoise(0.07, 1800, "bandpass", 0.08);
+    else tone(700, 0.08, "square", 0.035);
     await sleep(reduce ? 60 : 620);
   }
   overlay.hidden = true;
-  tone(880, 0.12);
+  if (document.documentElement.getAttribute("data-style") === "performance") {
+    playNoise(0.2, 1200, "bandpass", 0.1, 2800);
+    tone(660, 0.09, "sine", 0.05);
+  } else tone(880, 0.12);
 }
 
 async function startQuiz(config) {
@@ -1940,6 +1999,11 @@ function initPwa() {
 /* ------------------------------------------------------------------ */
 
 function boot() {
+  // Unlock audio inside the first real gestures so feedback sounds can
+  // never be stranded on a suspended AudioContext.
+  const unlockAudio = () => { ensureAudio(); };
+  document.addEventListener("pointerdown", unlockAudio, { capture: true });
+  document.addEventListener("keydown", unlockAudio, { capture: true });
   document.body.dataset.input = "pointer";
   document.addEventListener("pointerdown", () => { document.body.dataset.input = "pointer"; }, { capture: true });
   document.addEventListener("keydown", (event) => {

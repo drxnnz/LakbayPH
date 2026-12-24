@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light" data-motion="auto" data-nav-dir="forward" data-style="performance" data-font="inter" data-mapstyle="color">
 <head>
-<script>try{var s=JSON.parse(localStorage.getItem('lakbay.settings.v1')||'{}');document.documentElement.setAttribute('data-style',s.uiStyle==='ios'?'ios':'performance');document.documentElement.setAttribute('data-font',['inter','rounded','hand'].includes(s.font)?s.font:'inter');document.documentElement.setAttribute('data-mapstyle',s.mapStyle==='sketch'?'sketch':'color');}catch(e){}</script>
+<script>try{var s=JSON.parse(localStorage.getItem('lakbay.settings.v1')||'{}');var de=document.documentElement;var cap=false;try{cap=CSS.supports('backdrop-filter','blur(2px)')&&(navigator.hardwareConcurrency||4)>=4&&(navigator.deviceMemory||4)>=3&&!(navigator.connection&&navigator.connection.saveData);}catch(e){}de.setAttribute('data-style',['ios','performance'].includes(s.uiStyle)?s.uiStyle:(cap?'ios':'performance'));de.setAttribute('data-font',['inter','rounded','hand'].includes(s.font)?s.font:'inter');de.setAttribute('data-mapstyle',s.mapStyle==='sketch'?'sketch':'color');var th=['light','dark','system'].includes(s.theme)?s.theme:'system';de.setAttribute('data-theme',th==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):th);}catch(e){}</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Lakbay PH - learn the provinces, capitals and regions of the Philippines with pin, type, quiz, marathon and review modes.">
@@ -271,7 +271,7 @@
       <p class="muted">iOS-style glass and system colors, or a pen-and-paper Notebook look that stays extra light on older devices. You can change this anytime in Settings.</p>
       <div class="style-choices">
         <button class="choice-card style-choice" type="button" data-style-choice="ios"><strong>iOS</strong><span>Frosted glass bars, grouped surfaces, clay-soft depth.</span></button>
-        <button class="choice-card style-choice" type="button" data-style-choice="performance"><strong>Notebook</strong><span>Ruled paper, ink, hand-drawn lines and marker highlights. The default — light on any device.</span></button>
+        <button class="choice-card style-choice" type="button" data-style-choice="performance"><strong>Notebook</strong><span>Ruled paper, ink, hand-drawn lines and marker highlights. Light on any device.</span></button>
       </div>
       <div class="sheet-actions"><button class="btn btn-ghost" data-action="style-later">Decide later</button></div>
     </div>

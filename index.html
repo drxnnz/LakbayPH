@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en" data-theme="light" data-motion="auto" data-nav-dir="forward" data-style="performance" data-font="inter" data-mapstyle="color">
+<html lang="en" data-theme="light" data-motion="auto" data-nav-dir="forward" data-style="performance" data-font="inter" data-mapstyle="color" data-smartpov="on">
 <head>
-<script>try{var s=JSON.parse(localStorage.getItem('lakbay.settings.v1')||'{}');var de=document.documentElement;var cap=false;try{cap=CSS.supports('backdrop-filter','blur(2px)')&&(navigator.hardwareConcurrency||4)>=4&&(navigator.deviceMemory||4)>=3&&!(navigator.connection&&navigator.connection.saveData);}catch(e){}de.setAttribute('data-style',['ios','performance'].includes(s.uiStyle)?s.uiStyle:(cap?'ios':'performance'));de.setAttribute('data-font',['inter','rounded','hand'].includes(s.font)?s.font:'inter');de.setAttribute('data-mapstyle',s.mapStyle==='sketch'?'sketch':'color');var th=['light','dark','system'].includes(s.theme)?s.theme:'system';de.setAttribute('data-theme',th==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):th);}catch(e){}</script>
+<script>try{var s=JSON.parse(localStorage.getItem('lakbay.settings.v1')||'{}');var de=document.documentElement;var cap=false;try{cap=CSS.supports('backdrop-filter','blur(2px)')&&(navigator.hardwareConcurrency||4)>=4&&(navigator.deviceMemory||4)>=3&&!(navigator.connection&&navigator.connection.saveData);}catch(e){}de.setAttribute('data-style',['ios','performance'].includes(s.uiStyle)?s.uiStyle:(cap?'ios':'performance'));de.setAttribute('data-font',['inter','rounded','hand'].includes(s.font)?s.font:'inter');de.setAttribute('data-mapstyle',s.mapStyle==='sketch'?'sketch':'color');de.setAttribute('data-smartpov',s.smartPov===false?'off':'on');var th=['light','dark','system'].includes(s.theme)?s.theme:'system';de.setAttribute('data-theme',th==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):th);}catch(e){}</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Lakbay PH - learn the provinces, capitals and regions of the Philippines with pin, type, quiz, marathon and review modes.">
@@ -325,6 +325,10 @@
             <button class="seg-btn" data-map-style-choice="color">Colored</button>
             <button class="seg-btn" data-map-style-choice="sketch">Sketch</button>
           </div>
+        </div>
+        <div class="setting-row">
+          <div><span class="setting-label">Smart POV</span><span class="setting-hint">Frame the scope to your screen — rotates on portrait phones, keeps a peek of neighbors.</span></div>
+          <label class="switch"><input id="set-smartpov" type="checkbox"><span class="switch-track"></span></label>
         </div>
       </div>
       <h3 class="settings-group-title">Gameplay</h3>

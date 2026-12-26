@@ -205,6 +205,7 @@ export class MapView {
     }
 
     const midLat = options.clip ? (options.clip[0][0] + options.clip[1][0]) / 2 : (minLat + maxLat) / 2;
+    this.smartPov = document.documentElement.getAttribute("data-smartpov") === "on";
     const cos = Math.cos(midLat * Math.PI / 180);
     /** @param {number} lng @param {number} lat @returns {[number, number]} */
     const project = (lng, lat) => [lng * cos, -lat];
@@ -212,10 +213,13 @@ export class MapView {
 
     const [x0, y0] = project(minLng, maxLat);
     const [x1, y1] = project(maxLng, minLat);
-    // Wider framing for multi-region foci (islands) so neighbours peek in
-    // dimmed at the edges instead of being cut off entirely.
-    const pad = Math.max(x1 - x0, y1 - y0) * (focusNames.size > 10 ? 0.08 : 0.04);
-    this.base = { x: x0 - pad, y: y0 - pad, w: (x1 - x0) + pad * 2, h: (y1 - y0) + pad * 2 };
+    // Smart POV framing: balanced padding around the scope so a peek of
+    // neighbors (Sabah below Mindanao, the sea above Batanes) is visible
+    // without dwarfing the focus. Classic framing keeps it tighter.
+    const smart = document.documentElement.getAttribute("data-smartpov") === "on";
+    const padX = (x1 - x0) * (smart ? 0.07 : (focusNames.size > 10 ? 0.08 : 0.04));
+    const padY = (y1 - y0) * (smart ? 0.06 : (focusNames.size > 10 ? 0.08 : 0.04));
+    this.base = { x: x0 - padX, y: y0 - padY, w: (x1 - x0) + padX * 2, h: (y1 - y0) + padY * 2 };
 
     this.features = [];
     this.paths.clear();
@@ -291,16 +295,21 @@ export class MapView {
     return this;
   }
 
-  /** Full-extent view adjusted to the container aspect (cover on the
-   *  long axis): the scope's larger dimension always fills the canvas,
-   *  centered, and the view aspect equals the container aspect at every
-   *  zoom level — so a tall scope (Luzon, PH) frames large on a wide
-   *  canvas instead of shrinking into a sliver, and zooming never
+  /** Full-extent view adjusted to the container aspect. With Smart POV
+   *  (data-smartpov=on) it cover-fits the scope's LONG axis so a tall
+   *  scope (Luzon, PH) frames large on a wide canvas instead of
+   *  shrinking into a sliver, and the scope extent itself already
+   *  carries balanced padding with a peek of neighbors. Without it,
+   *  contain-fit keeps the whole scope visible (the classic framing).
+   *  View aspect always equals container aspect, so zooming never
    *  stretches or off-centers the picked province. */
   fittedBase() {
     const rect = this.canvas?.getBoundingClientRect();
     const ratio = rect && rect.width > 0 ? rect.height / rect.width : this.base.h / this.base.w;
-    const w = Math.min(this.base.w, this.base.h / ratio);
+    const smart = document.documentElement.getAttribute("data-smartpov") === "on";
+    const w = smart
+      ? Math.min(this.base.w, this.base.h / ratio)
+      : Math.max(this.base.w, this.base.h / ratio);
     const h = w * ratio;
     return {
       x: this.base.x + this.base.w / 2 - w / 2,
@@ -643,7 +652,15 @@ export class MapView {
     ctx.fillStyle = water;
     ctx.fillRect(0, 0, cw, ch);
 
-    const scale = Math.min(cw / this.view.w, ch / this.view.h);
+    // Smart rotation: on narrow/portrait canvases a tall scope is drawn
+    // rotated 90 degrees (long axis along the screen width) so the whole
+    // scope stays readable instead of shrinking into a sliver. Only for
+    // the base framing (view == fitted extent), never mid-zoom.
+    const smartRot = this.smartPov && this.base && this.view && Math.abs(this.view.w - this.fittedBase().w) < 0.01 && this.canvas.clientWidth > 0 && this.canvas.clientWidth < this.canvas.clientHeight * 1.05 && this.base.h > this.base.w * 1.25;
+    this._smartRot = smartRot;
+    const scale = smartRot
+      ? Math.min(cw / this.view.h, ch / this.view.w)
+      : Math.min(cw / this.view.w, ch / this.view.h);
     const offsetX = (cw - this.view.w * scale) / 2;
     const offsetY = (ch - this.view.h * scale) / 2;
     ctx.setTransform(scale, 0, 0, scale, offsetX - this.view.x * scale, offsetY - this.view.y * scale);

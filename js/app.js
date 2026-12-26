@@ -219,6 +219,25 @@ function setMapStyle(value) {
   applyMapStyle();
 }
 
+/** Smart POV: aspect-aware scope framing with balanced padding and
+ *  portrait rotation. Remounts the live maps so base extents rebuild. */
+function applySmartPov() {
+  const on = state.settings.smartPov !== false;
+  document.documentElement.setAttribute("data-smartpov", on ? "on" : "off");
+  const box = /** @type {HTMLInputElement|null} */ ($("#set-smartpov"));
+  if (box) box.checked = on;
+}
+
+async function remountMapsForSmartPov() {
+  if (state.reviewMap) await mountReviewMap();
+  if (state.quizMap && state.session) {
+    const s = state.session;
+    const code = s.mode === "pin" || s.mode === "type" ? s.regionCode : null;
+    await mountQuizMap(code, s.items || []);
+    renderQuestion();
+  }
+}
+
 /** Rebuild canvas palettes so map tokens follow the interface style
  *  (Notebook paper water/ink) without a reload. */
 function refreshMapPalettes() {
@@ -1458,6 +1477,8 @@ function bindSettings() {
   /** @type {HTMLInputElement} */ ($("#set-autonext-wrong")).checked = s.autoNextWrong;
   /** @type {HTMLInputElement} */ ($("#set-shuffle")).checked = s.shuffle;
   /** @type {HTMLInputElement} */ ($("#set-reduce-motion")).checked = s.reduceMotion;
+  const smartBox = /** @type {HTMLInputElement|null} */ ($("#set-smartpov"));
+  if (smartBox) smartBox.checked = s.smartPov !== false;
 
   $("#set-sound").addEventListener("change", e => { s.sound = /** @type {HTMLInputElement} */ (e.target).checked; saveSettings(s); });
   $("#set-autonext").addEventListener("change", e => { s.autoNext = /** @type {HTMLInputElement} */ (e.target).checked; saveSettings(s); });
@@ -1467,6 +1488,12 @@ function bindSettings() {
     s.reduceMotion = /** @type {HTMLInputElement} */ (e.target).checked;
     saveSettings(s);
     applyMotion();
+  });
+  $("#set-smartpov")?.addEventListener("change", async e => {
+    s.smartPov = /** @type {HTMLInputElement} */ (e.target).checked;
+    saveSettings(s);
+    applySmartPov();
+    await remountMapsForSmartPov();
   });
 }
 
@@ -2015,6 +2042,7 @@ function boot() {
   applyStyle();
   applyFont();
   applyMapStyle();
+  applySmartPov();
   bindSettings();
   layoutIslandThumb();
   requestAnimationFrame(layoutAllSegThumbs);

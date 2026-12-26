@@ -9,7 +9,7 @@ const HISTORY_KEY = "lakbay.history.v1";
 const PROFILE_KEY = "lakbay.profile.v1";
 const HISTORY_MAX = 60;
 
-/** @typedef {{ theme: "light"|"dark"|"system", sound: boolean, autoNext: boolean, shuffle: boolean, reduceMotion: boolean, uiStyle: "ios"|"performance", font: "inter"|"rounded"|"hand", mapStyle: "color"|"sketch" }} Settings */
+/** @typedef {{ theme: "light"|"dark"|"system", sound: boolean, autoNext: boolean, shuffle: boolean, reduceMotion: boolean, uiStyle: "ios"|"performance", font: "inter"|"rounded"|"hand", mapStyle: "color"|"sketch", smartPov: boolean }} Settings */
 /** @typedef {{ name: string, seen: boolean, styleSeen?: boolean }} Profile */
 /** @typedef {{ id: string, at: number, mode: string, region: string, regionCode?: string, playStyle: string, score: number, total: number, missed: string[] }} HistoryEntry */
 
@@ -23,7 +23,8 @@ export const DEFAULT_SETTINGS = {
   reduceMotion: false,
   uiStyle: "performance",
   font: "inter",
-  mapStyle: "color"
+  mapStyle: "color",
+  smartPov: true
 };
 
 /** @param {Storage} store @param {string} key @returns {string|null} */
@@ -65,6 +66,7 @@ export function loadSettings() {
   if (!["ios", "performance"].includes(storedStyle)) merged.uiStyle = detectCapableStyle() ? "ios" : "performance";
   if (!["inter", "rounded", "hand"].includes(merged.font)) merged.font = "inter";
   if (!["color", "sketch"].includes(merged.mapStyle)) merged.mapStyle = "color";
+  if (typeof merged.smartPov !== "boolean") merged.smartPov = true;
   return merged;
 }
 

@@ -5,10 +5,9 @@
    - Boundary JSON is cached as it is opened.
    Bump VERSION when the shell changes substantially. */
 
-const VERSION = "lakbay-v57";
+const VERSION = "lakbay-v58";
 
 const SHELL = [
-  "./",
   "./index.html",
   "./app.css",
   "./manifest.webmanifest",

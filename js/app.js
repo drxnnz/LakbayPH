@@ -1050,9 +1050,14 @@ function renderQuestion() {
     $("#btn-hint").hidden = false;
     $("#btn-reveal").hidden = false;
     syncActionsBarVisibility();
-    // Visualize on the mini-map: cue the item's province (no picking).
+    // Visualize on the mini-map: fly to the item's island (so the cue is
+    // actually visible) and cue the exact province (no picking).
     if (state.quizMap) {
       state.quizMap.clearStates();
+      const islandCodes = (GROUPS.find(g => g.codes.includes(q.item.regionCode)) || { codes: [] }).codes;
+      const islandItems = islandCodes.flatMap(c => (REGIONS[c] ? REGIONS[c].items.map(it => it.p) : []));
+      const target = state.quizMap.computeBase(islandItems, { scopeCodes: islandCodes });
+      state.quizMap.flyTo(target);
       state.quizMap.addMarker("question", q.item.lng, q.item.lat);
     }
     renderChoices(q);

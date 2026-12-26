@@ -874,6 +874,7 @@ async function startQuiz(config) {
   setFeedbackShown(false);
   $("#quiz-map").hidden = true;
   $("#quiz-stage").classList.remove("has-map", "has-choices");
+  if (mode === "guess") $("#quiz-stage").classList.add("has-choices");
 
   show("quiz");
   renderQuizTop();

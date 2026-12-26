@@ -2236,9 +2236,23 @@ html[data-style="performance"] .quiz-score {
 /* Guess mini-map layout: map on top (visualize), choices below.
    The stage keeps has-map so the prompt card overlays the map; the
    choices become a bottom sheet-style dock under it. */
-.quiz-stage.has-map.has-choices .prompt-card { position: static; max-width: none; width: 100%; margin: 0 auto; text-align: center; box-shadow: none; border-color: transparent; background: transparent; padding: 14px 16px 4px; pointer-events: none; }
+.quiz-stage.has-map.has-choices .prompt-card {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  max-width: min(420px, calc(100% - 24px));
+  width: auto;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.quiz-stage.has-map.has-choices .prompt-text { font-size: clamp(1.05rem, 1rem + .6vw, 1.3rem); }
 .quiz-stage.has-map.has-choices .prompt-text { font-size: clamp(1.4rem, 1.2rem + 1.2vw, 2rem); }
-.quiz-stage.has-map.has-choices #quiz-map { flex: 1 1 auto; min-height: 180px; }
+.quiz-stage.has-map.has-choices #quiz-map { flex: 1 1 auto; min-height: 160px; max-height: 46dvh; }
 .quiz-stage.has-map.has-choices .choice-list {
   position: relative;
   z-index: 4;
@@ -2251,6 +2265,7 @@ html[data-style="performance"] .quiz-score {
 }
 .quiz-stage.has-map.has-choices .choice-btn { min-height: 52px; }
 .quiz-stage.has-map.has-choices #feedback { left: max(12px, calc(50% - 380px)); right: max(12px, calc(50% - 380px)); }
+.quiz-stage.has-map.has-choices .choice-list { max-height: none; }
 
 /* When the feedback bar slides up it covers the map controls at the
    stage bottom — lift the control column clear of it, in sync. */

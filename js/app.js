@@ -873,14 +873,14 @@ async function startQuiz(config) {
   $("#choice-list").hidden = true;
   setFeedbackShown(false);
   $("#quiz-map").hidden = true;
-  $("#quiz-stage").classList.remove("has-map");
+  $("#quiz-stage").classList.remove("has-map", "has-choices");
 
   show("quiz");
   renderQuizTop();
 
-  if (mode === "pin" || mode === "type") {
+  if (mode === "pin" || mode === "type" || mode === "guess") {
     try {
-      await mountQuizMap(regionCode === "ALL" ? null : regionCode, items);
+      await mountQuizMap(regionCode === "ALL" ? null : regionCode, mode === "guess" ? allItems() : items);
     } catch (err) {
       console.warn("[Lakbay] map load failed", err);
       state.session = null;
@@ -949,7 +949,7 @@ async function mountQuizMap(focusCode, items) {
   $("#quiz-stage").classList.add("has-map");
   const activeNames = focusCode ? (REGIONS[focusCode] ? REGIONS[focusCode].items.map(item => item.p) : []) : [];
   const map = new MapView($("#quiz-map"), {
-    interactive: state.session && state.session.mode === "pin",
+    interactive: state.session && (state.session.mode === "pin" || state.session.mode === "guess"),
     hint: "Drag to pan · pinch to zoom",
     provinceColors: PROVINCE_COLORS,
     provinceGreens: PROVINCE_GREENS,
@@ -1049,6 +1049,11 @@ function renderQuestion() {
     $("#btn-hint").hidden = false;
     $("#btn-reveal").hidden = false;
     syncActionsBarVisibility();
+    // Visualize on the mini-map: cue the item's province (no picking).
+    if (state.quizMap) {
+      state.quizMap.clearStates();
+      state.quizMap.addMarker("question", q.item.lng, q.item.lat);
+    }
     renderChoices(q);
   }
 }
@@ -1076,6 +1081,7 @@ function renderTypeDock() {
 
 /** @param {any} q */
 function renderChoices(q) {
+  $("#quiz-stage").classList.toggle("has-choices", !!state.quizMap);
   $("#answer-dock").hidden = true;
   const list = $("#choice-list");
   list.hidden = false;
@@ -1163,6 +1169,10 @@ function submitChoice(code) {
   });
   if (correct) s.correct++;
   else s.missed.push(`${q.prompt} → ${regionLabel(q.correct)}`);
+  if (state.quizMap) {
+    state.quizMap.clearMarkers();
+    for (const it of itemsForRegion(q.correct)) state.quizMap.setState(it.p, "found");
+  }
   hideAssists();
   renderQuizTop();
   showFeedback(correct, correct ? "Correct." : `It is in ${regionLabel(q.correct)}.`);
@@ -1702,6 +1712,10 @@ async function handleAction(action, el) {
           el.disabled = true;
           el.classList.toggle("is-correct", el.dataset.choice === q.correct);
         });
+        if (state.quizMap) {
+          state.quizMap.clearMarkers();
+          for (const it of itemsForRegion(q.correct)) state.quizMap.setState(it.p, "found");
+        }
         s.missed.push(`${q.prompt} → ${regionLabel(q.correct)}`);
         hideAssists();
         showFeedback(false, `It is in ${regionLabel(q.correct)}.`);

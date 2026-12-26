@@ -296,11 +296,11 @@ export class MapView {
   }
 
   /** Full-extent view adjusted to the container aspect. With Smart POV
-   *  (data-smartpov=on) it cover-fits the scope's LONG axis so a tall
-   *  scope (Luzon, PH) frames large on a wide canvas instead of
-   *  shrinking into a sliver, and the scope extent itself already
-   *  carries balanced padding with a peek of neighbors. Without it,
-   *  contain-fit keeps the whole scope visible (the classic framing).
+   *  (data-smartpov=on) it contain-fits the whole scope with a breathing
+   *  margin (the scope extent already carries balanced padding, so a
+   *  sliver of neighbors peeks in) — nothing of the scope is ever
+   *  cropped, and the scope frames as large as the container allows.
+   *  Without it, cover-fit crops to the long axis (classic framing).
    *  View aspect always equals container aspect, so zooming never
    *  stretches or off-centers the picked province. */
   fittedBase() {
@@ -308,8 +308,8 @@ export class MapView {
     const ratio = rect && rect.width > 0 ? rect.height / rect.width : this.base.h / this.base.w;
     const smart = document.documentElement.getAttribute("data-smartpov") === "on";
     const w = smart
-      ? Math.min(this.base.w, this.base.h / ratio)
-      : Math.max(this.base.w, this.base.h / ratio);
+      ? Math.max(this.base.w, this.base.h / ratio)
+      : Math.min(this.base.w, this.base.h / ratio);
     const h = w * ratio;
     return {
       x: this.base.x + this.base.w / 2 - w / 2,

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device frame test — Lakbay PH</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #222; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { padding: 10px 14px; background: #111; color: #eee; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #bar button { padding: 6px 12px; border-radius: 999px; border: 1px solid #555; background: #333; color: #eee; cursor: pointer; font-size: 13px; }
+  #bar button.is-active { background: #fbe7a1; color: #222; border-color: #fbe7a1; font-weight: 700; }
+  #bar .label { color: #aaa; font-size: 12px; margin-right: 4px; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 16px; }
+  #frame { border: 0; background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="label">Device:</span>
+  <button data-w="390" data-h="844" data-name="iPhone 14/15 (390×844)">iPhone 14/15</button>
+  <button data-w="360" data-h="800" data-name="Galaxy S23 (360×800)">Galaxy S23</button>
+  <button data-w="768" data-h="1024" data-name="iPad (768×1024)">iPad</button>
+  <button data-w="834" data-h="1194" data-name="iPad Air (834×1194)">iPad Air</button>
+  <button data-w="1280" data-h="800" data-name="Laptop (1280×800)">Laptop</button>
+  <span class="label" id="info"></span>
+</div>
+<div id="stage">
+  <iframe id="frame" title="App under test"></iframe>
+</div>
+<script>
+  const frame = document.getElementById('frame');
+  const info = document.getElementById('info');
+  const buttons = [...document.querySelectorAll('#bar button')];
+  function setDevice(btn) {
+    const w = btn.dataset.w, h = btn.dataset.h;
+    frame.style.width = w + 'px';
+    frame.style.height = h + 'px';
+    info.textContent = btn.dataset.name + ' — ' + w + '×' + h;
+    buttons.forEach(b => b.classList.toggle('is-active', b === btn));
+    try { localStorage.setItem('lakbay.test.device', btn.dataset.name); } catch (e) {}
+  }
+  buttons.forEach(b => b.addEventListener('click', () => setDevice(b)));
+  let saved = null;
+  try { saved = localStorage.getItem('lakbay.test.device'); } catch (e) {}
+  const initial = buttons.find(b => b.dataset.name === saved) || buttons[0];
+  setDevice(initial);
+  frame.src = './index.html';
+</script>
+</body>
+</html>

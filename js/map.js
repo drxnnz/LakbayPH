@@ -4,7 +4,7 @@
  * Label methods are no-ops - names live in the prompt/info text, not the map.
  */
 
-const MAX_ZOOM = 10;
+const MAX_ZOOM = 40;
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box */
 /** @typedef {{ name: string, lng: number, lat: number }} LabelItem */
@@ -291,15 +291,35 @@ export class MapView {
     return this;
   }
 
-  /** @param {Box} box @returns {Box} */
-  clampView(box) {
-    const w = clamp(box.w, this.base.w / MAX_ZOOM, this.base.w);
-    const h = w * (this.base.h / this.base.w);
+  /** Full-extent view adjusted to the container aspect (cover on the
+   *  long axis): the scope's larger dimension always fills the canvas,
+   *  centered, and the view aspect equals the container aspect at every
+   *  zoom level — so a tall scope (Luzon, PH) frames large on a wide
+   *  canvas instead of shrinking into a sliver, and zooming never
+   *  stretches or off-centers the picked province. */
+  fittedBase() {
+    const rect = this.canvas?.getBoundingClientRect();
+    const ratio = rect && rect.width > 0 ? rect.height / rect.width : this.base.h / this.base.w;
+    const w = Math.min(this.base.w, this.base.h / ratio);
+    const h = w * ratio;
     return {
-      x: clamp(box.x, this.base.x, this.base.x + this.base.w - w),
-      y: clamp(box.y, this.base.y, this.base.y + this.base.h - h),
+      x: this.base.x + this.base.w / 2 - w / 2,
+      y: this.base.y + this.base.h / 2 - h / 2,
       w, h
     };
+  }
+
+  /** @param {Box} box @returns {Box} */
+  clampView(box) {
+    const fb = this.fittedBase();
+    const minW = fb.w / MAX_ZOOM;
+    const w = clamp(box.w, minW, fb.w);
+    const h = w * (fb.h / fb.w);
+    // Pan stays within the base extent; when the view is larger than
+    // the base on an axis it centers on the base for that axis.
+    const cx = clamp(box.x, fb.x, fb.x + fb.w - w);
+    const cy = clamp(box.y, fb.y, fb.y + fb.h - h);
+    return { x: cx, y: cy, w, h };
   }
 
   /** @param {Box} box */
@@ -312,13 +332,14 @@ export class MapView {
     this.stopInertia();
     this.stopZoom();
     if (this.animRaf) { cancelAnimationFrame(this.animRaf); this.animRaf = 0; }
-    this.view = { ...this.base };
+    this.view = this.fittedBase();
     this.draw();
   }
 
   /** @param {Box} box @param {{x:number,y:number}} anchor @param {number} factor @returns {Box} */
   zoomBox(box, anchor, factor) {
-    const w = clamp(box.w / factor, this.base.w / MAX_ZOOM, this.base.w);
+    const fb = this.fittedBase();
+    const w = clamp(box.w / factor, fb.w / MAX_ZOOM, fb.w);
     const ratio = w / box.w;
     return this.clampView({
       x: anchor.x - (anchor.x - box.x) * ratio,
@@ -369,6 +390,20 @@ export class MapView {
       const [x0, y0] = this.project(west, north);
       const [x1, y1] = this.project(east, south);
       box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    } else if (options.scopeCodes && options.scopeCodes.length && typeof this.features?.find === "function") {
+      // Region-aware scope extent: featureBoxes are name-keyed and
+      // provinces like "Sultan Kudarat" exist in two islands, so a
+      // name-only union can stretch the frame across the country.
+      let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity;
+      const wanted = new Set(options.scopeCodes);
+      for (const f of this.features) {
+        if (!wanted.has(f.regionCode)) continue;
+        const b = f.box;
+        fx0 = Math.min(fx0, b.x); fy0 = Math.min(fy0, b.y);
+        fx1 = Math.max(fx1, b.x + b.w); fy1 = Math.max(fy1, b.y + b.h);
+      }
+      if (!Number.isFinite(fx0)) return { ...this.base };
+      box = { x: fx0, y: fy0, w: fx1 - fx0, h: fy1 - fy0 };
     } else {
       let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity;
       for (const name of focusNames) {
@@ -396,7 +431,10 @@ export class MapView {
     return { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 };
   }
 
-  /** Camera flight: zoom out to frame both ends, travel, then zoom in. @param {Box} target */
+  /** Camera flight: zoom out to frame both ends, travel, then zoom in.
+   *  The destination becomes the new base FIRST (before any clamping),
+   *  so fittedBase/clampView frame the scope — not the old extent.
+   *  @param {Box} target */
   flyTo(target) {
     const from = { ...this.view };
     const ux0 = Math.min(from.x, target.x);
@@ -405,10 +443,10 @@ export class MapView {
     const uy1 = Math.max(from.y + from.h, target.y + target.h);
     const pad = Math.max(ux1 - ux0, uy1 - uy0) * 0.12;
     const mid = { x: ux0 - pad, y: uy0 - pad, w: (ux1 - ux0) + pad * 2, h: (uy1 - uy0) + pad * 2 };
-    this.base = { ...mid };
-    this.animateTo(mid, 430, () => {
-      this.base = { ...target };
-      this.animateTo({ ...target }, 620);
+    this.base = { ...target };
+    const midC = this.clampView(mid);
+    this.animateTo(midC, 430, () => {
+      this.animateTo(this.fittedBase(), 620);
     });
   }
 
@@ -791,7 +829,8 @@ export class MapView {
     if (this.gesture && this.gesture.kind === "pinch" && this.pointers.size === 2) {
       const factor = this.pointerDistance() / Math.max(1, this.gesture.startDist);
       const start = this.gesture.start;
-      const w = clamp(start.w / factor, this.base.w / MAX_ZOOM, this.base.w);
+      const fb2 = this.fittedBase();
+      const w = clamp(start.w / factor, fb2.w / MAX_ZOOM, fb2.w);
       const ratio = w / start.w;
       const anchor = this.gesture.anchor;
       const mid = this.pointerMidpoint();
@@ -907,7 +946,7 @@ export class MapView {
     else if (e.key === "ArrowDown") this.setView({ ...this.view, y: this.view.y + step });
     else if (e.key === "+" || e.key === "=") this.zoomBy(1.35);
     else if (e.key === "-" || e.key === "_") this.zoomBy(1 / 1.35);
-    else if (e.key === "0") this.animateTo({ ...this.base }, 260);
+    else if (e.key === "0") this.animateTo(this.fittedBase(), 260);
   };
 
   /** @param {MouseEvent} e */
@@ -921,7 +960,7 @@ export class MapView {
     const action = btn.dataset.mapZoom;
     if (action === "in") this.zoomBy(1.5);
     else if (action === "out") this.zoomBy(1 / 1.5);
-    else this.animateTo({ ...this.base }, 280);
+    else this.animateTo(this.fittedBase(), 280);
   };
 
   /* ------------------------------------------------ state API */
@@ -975,9 +1014,19 @@ export class MapView {
   focusFeature(name) {
     const box = this.featureBoxes.get(name);
     if (!box) return;
-    // Always fit the picked province (zoom in or out to fit it).
-    const side = Math.max(box.w, box.h) * 2.0;
-    this.animateTo({ x: box.x + box.w / 2 - side / 2, y: box.y + box.h / 2 - side / 2, w: side, h: side }, 320);
+    // Fit the picked province in the container (aspect-aware): the
+    // province fills the smaller dimension with breathing room, centered.
+    const rect = this.canvas?.getBoundingClientRect();
+    const ratio = rect && rect.width > 0 ? rect.height / rect.width : this.base.h / this.base.w;
+    const fitW = Math.max(box.w, box.h / ratio) * 1.7;
+    const fb = this.fittedBase();
+    const w = clamp(fitW, fb.w / MAX_ZOOM, fb.w);
+    const h = w * ratio;
+    this.animateTo({
+      x: box.x + box.w / 2 - w / 2,
+      y: box.y + box.h / 2 - h / 2,
+      w, h
+    }, 320);
   }
 
   /**

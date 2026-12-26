@@ -705,7 +705,7 @@ html[data-nav-dir="back"] .screen.is-active { animation-name: screen-in-back; }
 }
 .review-info-empty { color: var(--faint); }
 .review-info strong { font-weight: 700; }
-.review-info .ri-capital { color: var(--muted); }
+.review-info .ri-capital { color: var(--muted); margin-left: 6px; }
 /* Region strip: PH + 17 codes in two horizontal rows (9 x 2 on wide
    screens, 6 x 3 on phones) inside one enclosed panel. */
 .review-region-nav {

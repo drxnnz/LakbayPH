@@ -553,7 +553,7 @@ async function openReview(code, options) {
 
 /** Cinematic entry: start wide and ease into the framed scope. @param {MapView} map */
 function zoomInEntry(map) {
-  const b = map.base;
+  const b = typeof map.fittedBase === "function" ? map.fittedBase() : map.base;
   map.view = { x: b.x - b.w * 0.18, y: b.y - b.h * 0.18, w: b.w * 1.35, h: b.h * 1.35 };
   map.animateTo({ ...b }, 520);
 }
@@ -577,7 +577,7 @@ async function mountReviewMap() {
     // (zoom out to frame both ends, travel, then zoom in). No fade/remount.
     const existing = state.reviewMap;
     existing.dimRegions(codes);
-    const targetBase = existing.computeBase(scopeNames, { bounds: isWhole ? PH_BOUNDS : null, clip: PH_BOUNDS });
+    const targetBase = existing.computeBase(scopeNames, { bounds: isWhole ? PH_BOUNDS : null, clip: null, scopeCodes: codes });
     existing.flyTo(targetBase);
     return;
   }
@@ -735,7 +735,7 @@ function clearReviewSelection() {
   state.reviewSelected = null;
   const info = $("#review-info");
   if (info) info.innerHTML = `<div class="review-info-empty">Tap a province on the map.</div>`;
-  state.reviewMap.animateTo({ ...state.reviewMap.base }, 320);
+  state.reviewMap.animateTo(state.reviewMap.fittedBase(), 320);
 }
 
 /** @param {string} name */

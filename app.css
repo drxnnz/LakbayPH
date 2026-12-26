@@ -2813,6 +2813,18 @@ html {
   font-size: .72rem;
 }
 
+/* Portrait (phones): the hint sits at the TOP of the map like a header
+   strip (thin, near the title) instead of floating at the bottom over
+   the thumb zone. Landscape/desktop keeps it at the bottom-left. */
+@media (orientation: portrait) and (max-width: 1023px) {
+  .map-hint {
+    top: 10px;
+    left: 10px;
+    bottom: auto;
+    max-width: calc(100% - 64px);
+  }
+}
+
 @media (width >= 1024px) {
   #screen-review .island-chips {
     align-self: stretch;
